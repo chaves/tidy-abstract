@@ -1,0 +1,66 @@
+{
+	"name": "tidy-abstract",
+	"version": "0.1.0",
+	"description": "Clean up academic abstracts pasted from PDF, LaTeX, Word or HTML: broken ligatures, hard line breaks, hyphenation, LaTeX markup, mojibake.",
+	"keywords": [
+		"abstract",
+		"academic",
+		"conference",
+		"pdf",
+		"latex",
+		"ligature",
+		"hyphenation",
+		"text-cleaning",
+		"paste",
+		"unicode"
+	],
+	"license": "MIT",
+	"author": "Bruno Chaves",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"bin": {
+		"tidy-abstract": "./dist/cli.js"
+	},
+	"files": [
+		"dist",
+		"docs",
+		"README.md",
+		"LICENSE",
+		"CHANGELOG.md"
+	],
+	"engines": {
+		"node": ">=18"
+	},
+	"scripts": {
+		"build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+		"test": "vitest run",
+		"smoke": "node test/smoke.mjs",
+		"test:watch": "vitest",
+		"typecheck": "tsc --noEmit",
+		"corpus": "tsx scripts/corpus.ts",
+		"prepublishOnly": "pnpm typecheck && pnpm test && pnpm build && pnpm smoke"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.12",
+		"tsx": "^4.23.15",
+		"typescript": "^7.0.2",
+		"vitest": "^5.1.2"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/chaves/tidy-abstract.git"
+	},
+	"homepage": "https://github.com/chaves/tidy-abstract#readme",
+	"bugs": {
+		"url": "https://github.com/chaves/tidy-abstract/issues"
+	},
+	"packageManager": "pnpm@10.30.1"
+}

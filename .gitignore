@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+# Private corpora of real abstracts: never committed (see scripts/corpus.ts)
+corpus/
+*.private.json
+.vitest
