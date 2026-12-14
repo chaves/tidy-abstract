@@ -15,7 +15,7 @@
 		"unicode"
 	],
 	"license": "MIT",
-	"author": "Bruno Chaves",
+	"author": "Bruno Chaves Ferreira",
 	"type": "module",
 	"sideEffects": false,
 	"exports": {

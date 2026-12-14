@@ -175,4 +175,4 @@ make up a sentence that goes wrong the same way.
 
 ## Licence
 
-[MIT](LICENSE) © 2026 Bruno Chaves
+[MIT](LICENSE) © 2026 Bruno Chaves Ferreira
