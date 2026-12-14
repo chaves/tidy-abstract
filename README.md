@@ -1,5 +1,9 @@
 # tidy-abstract
 
+[![npm](https://img.shields.io/npm/v/tidy-abstract)](https://www.npmjs.com/package/tidy-abstract)
+[![CI](https://github.com/chaves/tidy-abstract/actions/workflows/ci.yml/badge.svg)](https://github.com/chaves/tidy-abstract/actions/workflows/ci.yml)
+[![licence: MIT](https://img.shields.io/npm/l/tidy-abstract)](LICENSE)
+
 Clean up the text of an academic abstract pasted from a PDF, a LaTeX source, a Word document or a
 web page, before it goes into a conference system, a database or a programme.
 
