@@ -174,3 +174,73 @@ describe('report', () => {
 		expect(tidyAbstract(null as unknown as string)).toBe('');
 	});
 });
+
+describe('words cut by a PDF whose line break became a space', () => {
+	it('joins them when the text shows the damage twice or more', () => {
+		expect(tidyAbstract('the institu- tions of Western Eu- rope and their non- state actors')).toBe(
+			'the institutions of Western Europe and their non-state actors'
+		);
+	});
+
+	it('joins a single one when the whole word appears elsewhere', () => {
+		expect(tidyAbstract('Courts matter. We study how institu- tions shape institutions.')).toBe(
+			'Courts matter. We study how institutions shape institutions.'
+		);
+	});
+
+	it('leaves a single doubtful one, unless the word list knows it', () => {
+		expect(tidyAbstract('the cap- ital market')).toBe('the cap- ital market');
+		const words = new Set(['capital', 'cap', 'market']);
+		expect(tidyAbstract('the cap- ital market', { isWord: (w) => words.has(w) })).toBe('the capital market');
+	});
+
+	it('keeps hanging hyphens, typed dashes and acronyms', () => {
+		const text = 'pre- and post-war, short- or long-term, two- to three-fold';
+		expect(tidyAbstract(text)).toBe(text);
+		expect(tidyAbstract('the model- were wrong and the data- that we use')).toBe(
+			'the model- were wrong and the data- that we use'
+		);
+		expect(tidyAbstract('some species- often respect it as a strategy -the main one- and exe- cute it')).toBe(
+			'some species- often respect it as a strategy -the main one- and exe- cute it'
+		);
+		expect(tidyAbstract('AI- generated texts and insti- tutional rules in Eu- rope')).toBe(
+			'AI-generated texts and institutional rules in Europe'
+		);
+	});
+});
+
+describe('paragraphs cut mid-sentence', () => {
+	it('joins a paragraph that ends without punctuation and a next one in lower case', () => {
+		expect(tidyAbstract('measures intended to promote a\n\nnew economic model. Treaty-based coordina-\n\ntion works.')).toBe(
+			'measures intended to promote a new economic model. Treaty-based coordination works.'
+		);
+	});
+
+	it('keeps real paragraphs', () => {
+		const text = 'First paragraph ends here.\n\nSecond one starts here.\n\nObjectives:\n\n- one';
+		expect(tidyAbstract(text)).toBe(text);
+	});
+});
+
+describe('typing slips', () => {
+	it('adds the space forgotten after a sentence or a comma', () => {
+		expect(repairText('we want to measure.Once the volatility,uncertainty and complexity')).toBe(
+			'we want to measure. Once the volatility, uncertainty and complexity'
+		);
+	});
+
+	it('leaves abbreviations, numbers, URLs and e-mail addresses', () => {
+		const text = 'e.g.Smith, 1,000 firms, U.S.The, https://example.org/Read.Me and jane.Doe@example.org';
+		expect(repairText(text)).toBe(text);
+	});
+
+	it('reads a grave accent after a letter as an apostrophe', () => {
+		expect(repairText('a company`s shares, they don`t, and `quoted\'')).toBe(
+			'a company’s shares, they don’t, and ‘quoted’'
+		);
+	});
+
+	it('repairs math signs of the Symbol font', () => {
+		expect(repairText('a 2\uf0b42 design, \uf0b15\uf0b0 and x \uf0a3 y')).toBe('a 2×2 design, ±5° and x ≤ y');
+	});
+});

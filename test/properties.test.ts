@@ -13,6 +13,7 @@ const CLEAN = [
 	'中国的制度变迁与企业治理。 Institutions in China evolve.',
 	'x<y and a -> b are not tags; neither is <<this>> unless it is a pair.'.replace('<<this>>', 'this'),
 	'TBA ------------------------------',
+	'Pre- and post-war short- or long-term contracts, two- to three-fold; see e.g.Smith on U.S.Policy.',
 	'Keywords: none here, as this is the first word of a sentence about Keywords.'
 ];
 
@@ -27,7 +28,8 @@ const DIRTY = [
 	'S˜ao Paulo, emigr \u0301e, the firm´s view, ´Second',
 	'that--indeed--fighting, owner--farmers, 1863--1904, embeddedness -- the extent',
 	'Abstract: the theory of the firm , what is inside ; and how .',
-	'a risk-\npooling reform and the pre-\nexisting rules, not a con-\ntract.'
+	'a risk-\npooling reform and the pre-\nexisting rules, not a con-\ntract.',
+	'the institu- tions of Western Eu- rope,and a\n\nnew model.Once a company`s 2\uf0b42 design'
 ];
 
 describe('properties', () => {

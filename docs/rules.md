@@ -11,13 +11,14 @@ reports. Every rule follows the same principle: fire only when the result is cer
 6. [`font-codes`](#font-codes)
 7. [`lost-ligatures`](#lost-ligatures)
 8. [`accents`](#accents)
-9. [`latex-math`](#latex-math)
-10. [`latex-commands`](#latex-commands)
-11. [`latex-quotes-dashes`](#latex-quotes-dashes)
-12. [`latex-escapes`](#latex-escapes)
-13. [`label`](#label)
-14. [`spacing`](#spacing)
-15. [`unicode-normalization`](#unicode-normalization)
+9. [`hyphenation`](#hyphenation)
+10. [`latex-math`](#latex-math)
+11. [`latex-commands`](#latex-commands)
+12. [`latex-quotes-dashes`](#latex-quotes-dashes)
+13. [`latex-escapes`](#latex-escapes)
+14. [`label`](#label)
+15. [`spacing`](#spacing)
+16. [`unicode-normalization`](#unicode-normalization)
 
 URLs (`http://…`, `https://…`, `www.…`) and e-mail addresses are protected from the LaTeX steps:
 `https://example.org/a--b/file_1.pdf` keeps its `--` and its `_`.
@@ -45,7 +46,8 @@ Text copied from a web page or exported from an old CMS.
   marks are removed.
 - **Symbol bullets**: Word's Symbol and Wingdings fonts paste their bullets as private-use
   characters (U+F0B7, U+F0A7, U+F0D8…), which show as empty boxes elsewhere. They become `•`,
-  `▪`, `➢`, `❖`, `✓`, `□`, `■`, `→`.
+  `▪`, `➢`, `❖`, `✓`, `□`, `■`, `→`. So do the math signs of the Symbol font that no
+  Wingdings bullet uses: `×` (a "2×2 design"), `±`, `≤`, `≥`, `≠`, `≈`, `°`.
 
 ## ligatures
 
@@ -62,6 +64,10 @@ The text is split into blocks at empty lines. In each block:
 - Otherwise each line is meant as a paragraph, and becomes one.
 - **List items** (`- `, `• `, `1. `, `a) `, `(iv) `…) stay on their own lines, in the same
   paragraph as the sentence that introduces them.
+
+Some copies put an empty line after every line. A paragraph that ends without punctuation (or
+with a hyphen) followed by one that starts with a lower-case letter is a sentence cut in two, and
+is joined: `promote a⏎⏎new model` → `promote a new model`, `coordina-⏎⏎tion` → `coordination`.
 
 A word cut at the end of a line is joined:
 
@@ -103,7 +109,24 @@ common words: `in at` and `come in` stay.
 
 Accents copied apart from their letter: `S˜ao` → `São`, `emigr ́e` → `emigré`. An accent that
 would make a letter no language uses is dropped rather than kept. The acute accent
-used as an apostrophe, `firm´s`, becomes `firm’s`.
+used as an apostrophe, `firm´s`, becomes `firm’s`; so does a grave accent typed for one:
+`company`s`, `don`t`.
+
+## hyphenation
+
+Words cut at the end of a line whose line break became a space somewhere on the way:
+`institu- tions`, `Eu- rope`, `non- state`. The hyphen is removed or kept by the same rules as for
+a line break (see [`line-breaks`](#line-breaks); an acronym keeps it: `AI-generated`). Since
+`word- word` can also be a dash typed by the author, a case is repaired only if:
+
+- the paragraph shows this damage at least twice, and the author does not type hyphens as dashes
+  elsewhere in it (`a strategy -the main one`); or
+- the whole word (or its hyphenated form) appears elsewhere in the text; or
+- the word list given in `isWord` knows it.
+
+It is never repaired before `and`, `or`, `to` and the like, which make a hanging hyphen
+(`pre- and post-war`, `short- or long-term`), nor before a function word such as `that`,
+`were`, `often`, which show a dash (`the model- were`).
 
 ## latex-math
 
@@ -144,7 +167,7 @@ Only runs when `latex` is on.
   - In **plain text**, authors type `--` for a dash. It is an em dash when the dashes go in
     pairs (`that--indeed--fighting`) or when an aside follows (`imprecise--which makes`);
     an en dash between names (`Vedic--Shang`) and otherwise (`owner--farmers`).
-  - ` -- ` with spaces, between words, is an em dash.
+  - `--` with spaces, between words, is an em dash.
 
 ## latex-escapes
 
@@ -162,6 +185,9 @@ a dash, a full stop or a line break, is removed when the text goes on with a cap
 - Runs of spaces become one space; spaces at the start and end of paragraphs are removed.
 - A space typed before `, .` is removed, and before `; : ! ?` too unless the text is French
   (`language: 'fr'`, or `'auto'` and the text has « guillemets »).
+- A space forgotten after a sentence (`measure.Once` → `measure. Once`) or a comma between two
+  words (`volatility,uncertainty`) is added. Abbreviations (`e.g.Smith`, `U.S.The`), numbers
+  (`1,000`), URLs and e-mail addresses are left alone.
 
 ## unicode-normalization
 

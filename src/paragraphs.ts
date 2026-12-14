@@ -62,6 +62,24 @@ function known(isWord: IsWord, word: string): boolean {
 	return stem.length >= 3 && stem !== w && (isWord(stem) || isWord(`${stem}e`));
 }
 
+/** Does the hyphen of "head-⏎tail" belong to the word? */
+function keepHyphen(head: string, tail: string, text: string, isWord?: IsWord): boolean {
+	const headWord = head.split('-').at(-1)!.toLowerCase();
+	// "20th-⏎century", "e-⏎commerce", "AI-⏎generated"
+	if (/\d/.test(head) || headWord.length === 1 || /^\p{Lu}{2,}$/u.test(head.split('-').at(-1)!)) return true;
+	if (text.includes(`${headWord}-${tail}`) && !text.includes(`${headWord}${tail}`)) return true;
+	if (text.includes(`${headWord}${tail}`) && !text.includes(`${headWord}-${tail}`)) return false;
+	if (isWord && /^\p{L}+$/u.test(headWord + tail)) {
+		if (known(isWord, headWord + tail)) return false;
+		if (known(isWord, headWord) && known(isWord, tail)) return true;
+	}
+	return (
+		COMPOUND_HEADS.has(headWord) ||
+		COMPOUND_TAILS.has(tail.toLowerCase()) ||
+		(VOWEL_PREFIX.test(headWord) && headWord.at(-1) === tail[0]?.toLowerCase())
+	);
+}
+
 /** Joins line `a`, which may end with a hyphen, and line `b`. */
 function joinLines(a: string, b: string, text: string, isWord?: IsWord): string {
 	// only the end of `a` matters: `a` grows as lines are joined
@@ -69,23 +87,65 @@ function joinLines(a: string, b: string, text: string, isWord?: IsWord): string 
 	const next = /^([\p{Ll}\p{N}][\p{L}\p{N}]*)/u.exec(b);
 	if (!cut || !next || !/[\p{L}\p{N}]$/u.test(cut[1])) return `${a} ${b}`;
 	const head = cut[1].split(/[^\p{L}\p{N}-]/u).at(-1) ?? '';
-	const headWord = head.split('-').at(-1)!.toLowerCase();
-	const tail = next[1];
-	const keep = (() => {
-		if (/\d/.test(head) || headWord.length === 1) return true;
-		if (text.includes(`${headWord}-${tail}`) && !text.includes(`${headWord}${tail}`)) return true;
-		if (text.includes(`${headWord}${tail}`) && !text.includes(`${headWord}-${tail}`)) return false;
-		if (isWord && /^\p{L}+$/u.test(headWord + tail)) {
-			if (known(isWord, headWord + tail)) return false;
-			if (known(isWord, headWord) && known(isWord, tail)) return true;
-		}
-		return (
-			COMPOUND_HEADS.has(headWord) ||
-			COMPOUND_TAILS.has(tail.toLowerCase()) ||
-			(VOWEL_PREFIX.test(headWord) && headWord.at(-1) === tail[0]?.toLowerCase())
-		);
-	})();
-	return keep ? a + b : a.slice(0, -1) + b;
+	return keepHyphen(head, next[1], text, isWord) ? a + b : a.slice(0, -1) + b;
+}
+
+/**
+ * Paragraphs cut mid-sentence, as when a PDF copy has an empty line after every line: a
+ * paragraph that ends without punctuation (or with a hyphen) and a next one that starts with a
+ * lower-case letter are one paragraph.
+ */
+export function joinBrokenParagraphs(paragraphs: string[], text: string, isWord?: IsWord): string[] {
+	const out: string[] = [];
+	for (const p of paragraphs) {
+		const prev = out.at(-1);
+		if (prev !== undefined && /(?:[\p{Ll},]|\p{L}-)$/u.test(prev) && /^\p{Ll}/u.test(p))
+			out[out.length - 1] = joinLines(prev, p, text, isWord);
+		else out.push(p);
+	}
+	return out;
+}
+
+// "pre- and post-war", "short- or long-term": a hyphen left hanging on purpose
+const SUSPENDED = /^(?:and|or|to|nor|as|but|vs|versus|than|through|und|et|ou|e|y|o)$/;
+// After "word- ", these words show a dash typed by the author ("the model- were"), not a cut
+const FUNCTION_WORDS = new Set(
+	(
+		'a an the and or but nor to of in on at by for with from as is are was were be been being ' +
+		'has have had do does did will would can could may might shall should must not no that this ' +
+		'these those which who whom whose what when where why how it its they them their we our us ' +
+		'he she his her i you your than then so such also only very more most less all any some each ' +
+		'every both either neither one often even still just already always never usually mainly ' +
+		'thus therefore hence namely however yet while'
+	).split(' ')
+);
+const SPACED_HYPHEN = /(?<![\p{L}\p{N}-])([\p{L}\p{N}][\p{L}\p{N}-]{0,40}?\p{L})- (\p{Ll}\p{L}*)(?![\p{L}\p{N}-])/gu;
+
+/**
+ * Words cut at the end of a line whose line break became a space: "institu- tions",
+ * "Eu- rope", "non- state". Fixed when the text shows the damage twice or more, when the whole
+ * word appears elsewhere in the text, or when the word list knows it; a dash typed between two
+ * words ("the model- were") is left alone.
+ */
+export function repairSpacedHyphens(paragraph: string, text: string, isWord?: IsWord): string {
+	const lower = text.toLowerCase();
+	const candidate = (tail: string) => !SUSPENDED.test(tail) && !FUNCTION_WORDS.has(tail);
+	const count = [...paragraph.matchAll(SPACED_HYPHEN)].filter((m) => candidate(m[2])).length;
+	if (!count) return paragraph;
+	// "a strategy -the bourgeois one": this author types hyphens for dashes, so "species- often"
+	// may be one too; only evidence counts then
+	const systematic = count >= 2 && !/\s-\p{L}/u.test(paragraph.replace(/^-\s/gm, ''));
+	return paragraph.replace(SPACED_HYPHEN, (match, head: string, tail: string) => {
+		if (!candidate(tail)) return match;
+		const headWord = head.split('-').at(-1)!.toLowerCase();
+		const joined = new RegExp(`(?<!\\p{L})${headWord}-?${tail}(?!\\p{L})`, 'u');
+		const evidence = joined.test(lower);
+		const listed =
+			isWord !== undefined &&
+			(known(isWord, headWord + tail) || (known(isWord, headWord) && known(isWord, tail)));
+		if (!systematic && !evidence && !listed) return match;
+		return keepHyphen(head, tail, text, isWord) ? `${head}-${tail}` : head + tail;
+	});
 }
 
 /** One block of text (no empty line inside) → paragraphs. */

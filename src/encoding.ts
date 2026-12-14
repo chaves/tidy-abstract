@@ -60,7 +60,7 @@ export function repairMojibake(text: string): string {
 	});
 }
 
-// Bullets of Word's Symbol and Wingdings fonts, pasted as private-use characters
+// Bullets and signs of Word's Symbol and Wingdings fonts, pasted as private-use characters
 const SYMBOL_BULLETS: Record<string, string> = {
 	'\uf0b7': '•',
 	'\uf0a7': '▪',
@@ -69,12 +69,20 @@ const SYMBOL_BULLETS: Record<string, string> = {
 	'\uf0fc': '✓',
 	'\uf0a8': '□',
 	'\uf06e': '■',
-	'\uf0e0': '→'
+	'\uf0e0': '→',
+	// math signs of the Symbol font, which no Wingdings bullet uses
+	'\uf0b4': '×',
+	'\uf0b1': '±',
+	'\uf0a3': '≤',
+	'\uf0b3': '≥',
+	'\uf0b9': '≠',
+	'\uf0bb': '≈',
+	'\uf0b0': '°'
 };
 
-/** Word bullets in private-use characters → real bullets. */
+/** Word bullets and Symbol-font signs in private-use characters → real characters. */
 export function repairSymbolBullets(text: string): string {
-	return text.replace(/[\uf0b7\uf0a7\uf0d8\uf076\uf0fc\uf0a8\uf06e\uf0e0]/g, (c) => SYMBOL_BULLETS[c]);
+	return text.replace(/[\uf0b7\uf0a7\uf0d8\uf076\uf0fc\uf0a8\uf06e\uf0e0\uf0b4\uf0b1\uf0a3\uf0b3\uf0b9\uf0bb\uf0b0]/g, (c) => SYMBOL_BULLETS[c]);
 }
 
 /** Soft hyphens, zero-width characters, byte-order marks: never meant to be seen. */
@@ -85,4 +93,9 @@ export function removeInvisible(text: string): string {
 /** Accents stored as a letter followed by a combining mark → one character (NFC). */
 export function composeAccents(text: string): string {
 	return text.normalize('NFC');
+}
+
+/** A grave accent typed for an apostrophe: "company`s", "don`t" → "company’s", "don’t". */
+export function repairBacktickApostrophes(text: string): string {
+	return text.replace(/(\p{L})`(?=(?:s|t|re|ve|ll|d|m)(?!\p{L}))/gu, '$1’');
 }

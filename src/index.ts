@@ -8,7 +8,13 @@
  * - stable: tidying a tidied text changes nothing;
  * - URLs and e-mail addresses are never changed.
  */
-import { composeAccents, removeInvisible, repairMojibake, repairSymbolBullets } from './encoding.js';
+import {
+	composeAccents,
+	removeInvisible,
+	repairBacktickApostrophes,
+	repairMojibake,
+	repairSymbolBullets
+} from './encoding.js';
 import { HAS_HTML, stripHtml } from './html.js';
 import {
 	LATEX_SOURCE,
@@ -19,7 +25,13 @@ import {
 	convertTextCommands,
 	convertTies
 } from './latex.js';
-import { splitParagraphs, tidyBlock, type IsWord } from './paragraphs.js';
+import {
+	joinBrokenParagraphs,
+	repairSpacedHyphens,
+	splitParagraphs,
+	tidyBlock,
+	type IsWord
+} from './paragraphs.js';
 import {
 	repairFontCodes,
 	repairLigatureChars,
@@ -62,6 +74,7 @@ export type Fix =
 	| 'font-codes'
 	| 'lost-ligatures'
 	| 'accents'
+	| 'hyphenation'
 	| 'latex-accents'
 	| 'latex-math'
 	| 'latex-commands'
@@ -104,7 +117,12 @@ const LABEL = /^(?:abstract|summary|résumé|resumen|zusammenfassung)\s*(?:[:.�
 /** Removes the space typed before punctuation: "firm , what" → "firm, what". */
 function fixSpacing(text: string, french: boolean): string {
 	const marks = french ? ',.' : ',.;:!?';
-	return text
+	return outsideUrls(text, (part) =>
+		part
+			// a space forgotten after a sentence or a comma: "measure.Once", "volatility,uncertainty"
+			.replace(/(\p{Ll}{2}[.!?])(?=\p{Lu}\p{Ll})/gu, '$1 ')
+			.replace(/(\p{Ll}),(?=\p{Ll}{2})/gu, '$1, ')
+	)
 		.replace(/[ \t\u00a0]{2,}/g, ' ')
 		.replace(new RegExp(String.raw`([\p{L}\p{N})”’])[ \u00a0]+([${marks}])(?=\s|$|["”’)])`, 'gu'), '$1$2');
 }
@@ -133,9 +151,8 @@ export function tidyAbstractWithReport(input: string, options: TidyOptions = {})
 
 	// Lines first, so that "gover-⏎nance" is not read as a lost ligature
 	const beforeLayout = text;
-	text = splitParagraphs(text.replace(/\u00a0/g, ' '))
-		.flatMap((block) => tidyBlock(block, isWord))
-		.join('\n\n');
+	const blocks = splitParagraphs(text.replace(/\u00a0/g, ' ')).flatMap((block) => tidyBlock(block, isWord));
+	text = joinBrokenParagraphs(blocks, beforeLayout, isWord).join('\n\n');
 	if (text !== beforeLayout.trim() && /\S/.test(text)) {
 		const breaks = (t: string) => (t.trim().match(/\n+/g) ?? []).map((b) => Math.min(b.length, 2)).join();
 		fixes.push(breaks(text) !== breaks(beforeLayout) ? 'line-breaks' : 'spacing');
@@ -145,7 +162,8 @@ export function tidyAbstractWithReport(input: string, options: TidyOptions = {})
 	if (latex) each('latex-accents', convertAccents);
 	each('font-codes', repairFontCodes);
 	each('lost-ligatures', repairLostLigatures);
-	each('accents', repairSpacingAccents);
+	each('accents', (t) => repairBacktickApostrophes(repairSpacingAccents(t)));
+	each('hyphenation', (t) => outsideUrls(t, (part) => repairSpacedHyphens(part, text, isWord)));
 	if (latex) {
 		each('latex-math', convertInlineMath);
 		each('latex-commands', (t) => {
