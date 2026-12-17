@@ -170,8 +170,10 @@ tidyAbstract(text, { isWord: (w) => dictionary.has(w) });
   their place. They stay, with a `latex-command` warning.
 - **Straight quotes** `"…"` stay straight. Curling them is a matter of style, and easy to get
   wrong on apostrophes, inches and primes.
-- **Keywords and JEL codes** pasted after the abstract stay. They are reported with a
-  `keywords-or-jel` warning, as most systems have separate fields for them.
+- **Keywords and JEL codes** pasted after the abstract stay, on purpose: in economics and
+  other fields they are part of the abstract, and useful data for text analysis. The
+  `keywords-or-jel` warning only says they are there, for a system that keeps them in fields of
+  their own.
 - **Spelling, grammar and style.** This is a repair tool, not an editor.
 
 ## Requirements

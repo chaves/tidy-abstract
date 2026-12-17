@@ -207,4 +207,4 @@ person to look:
 | `private-use-character` | A private-use character remains: it shows as a box elsewhere. |
 | `replacement-character` | `�`: the text was damaged before it was pasted.               |
 | `control-character`     | A control character remains.                                  |
-| `keywords-or-jel`       | A "Keywords:" or "JEL codes:" line was pasted with the text.  |
+| `keywords-or-jel`       | A "Keywords:" or "JEL codes:" line is in the text (kept).     |
