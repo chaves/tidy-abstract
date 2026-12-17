@@ -3,6 +3,13 @@
 This project follows [semantic versioning](https://semver.org). Until 1.0, a minor version may
 change what the cleaner outputs for some inputs; a patch version only fixes bugs.
 
+## 0.2.2 — 2026-12-17
+
+Documentation only; the output does not change.
+
+- Keywords and JEL codes are kept on purpose: in economics they are part of the abstract. The
+  `keywords-or-jel` warning only reports them.
+
 ## 0.2.1 — 2026-12-17
 
 Checked on 898 SIDE abstracts: the output changes for 8 of them.
