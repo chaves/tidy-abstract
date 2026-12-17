@@ -222,6 +222,58 @@ describe('paragraphs cut mid-sentence', () => {
 	});
 });
 
+describe('upper-case numbering', () => {
+	it('reads a run of "I. Title", "A. Title" lines as a list, one paragraph per line around it', () => {
+		const text = [
+			'A first paragraph that the author typed on a single line, ending with a full stop.',
+			'A second paragraph, also on one line, that says something else entirely.',
+			'The contents follow:',
+			'I.\tIntroduction',
+			'II.\tThe model',
+			'A.\tSetting',
+			'B.\tResults',
+			'III.\tConclusion'
+		].join('\n');
+		expect(tidyAbstract(text)).toBe(
+			'A first paragraph that the author typed on a single line, ending with a full stop.\n\n' +
+				'A second paragraph, also on one line, that says something else entirely.\n\n' +
+				'The contents follow:\nI. Introduction\nII. The model\nA. Setting\nB. Results\nIII. Conclusion'
+		);
+	});
+
+	it('does not read "A. Smith" at the start of a line as a list item', () => {
+		expect(tidyAbstract('The approach of\nA. Smith shows that markets\nclear quickly.')).toBe(
+			'The approach of A. Smith shows that markets clear quickly.'
+		);
+	});
+});
+
+describe('hard-wrapped text with lines already joined', () => {
+	// A PDF copy may join the two lines around a hyphenated word: those lines are twice as long,
+	// and an ordinary line ending a sentence must not read as the short end of a paragraph.
+	const lines = [
+		'We study how markets for green goods evolve when consumers care about the',
+		'environment and firms choose their technology each period. Earlier work relies on taxes and subsidies, while a newer strand emphasizes private-based mechanisms such as',
+		'green consumerism, where preferences push firms to adopt clean technologies.',
+		'We build an agent-based model of a spatial market in which firms imitate the',
+		'better performers and decide to supply brown or green products to buyers.',
+		'All three market structures emerge endogenously, depending on average consumer preferences; supply-side instruments turn out to be more effective than',
+		'demand-side subsidies, and a tax gives the fastest convergence to green.',
+		'Bridging game theory and simulation, the paper gives a dynamic view of policy.'
+	];
+
+	it('makes one paragraph of them', () => {
+		expect(tidyAbstract(lines.join('\n'))).toBe(lines.join(' '));
+	});
+
+	it('still closes a paragraph on a short line', () => {
+		const text = [...lines.slice(0, 5), 'It ends here.', ...lines.slice(5)].join('\n');
+		expect(tidyAbstract(text)).toBe(
+			`${lines.slice(0, 5).join(' ')} It ends here.\n\n${lines.slice(5).join(' ')}`
+		);
+	});
+});
+
 describe('typing slips', () => {
 	it('adds the space forgotten after a sentence or a comma', () => {
 		expect(repairText('we want to measure.Once the volatility,uncertainty and complexity')).toBe(

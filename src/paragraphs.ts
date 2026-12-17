@@ -6,6 +6,9 @@
 export type IsWord = (word: string) => boolean;
 
 const LIST_ITEM = /^(?:[-•▪➢❖✓□■→*+]\s|\(?\d{1,2}[.)]\s|\(?[a-z][.)]\s|\(?[ivx]{1,4}[.)]\s)/;
+// Upper-case numbering ("I. Introduction", "A. Scope", as in a table of contents) only counts
+// in a run of two lines or more: "A. Smith shows" alone at the start of a line is not a list.
+const UPPER_ITEM = /^(?:[IVX]{1,4}|[A-Z])[.)]\s/;
 const SENTENCE_END = /[.!?:;…]["'”’)\]]*$/;
 const STARTS_SENTENCE = /^["'“‘«([]*[\p{Lu}\p{N}]/u;
 
@@ -19,13 +22,13 @@ export function splitParagraphs(text: string | null | undefined): string[] {
 }
 
 /** Lines of one block of text (no empty lines) that were hard-wrapped, as in a PDF copy. */
-function isHardWrapped(lines: string[]): boolean {
+function isHardWrapped(lines: string[], isListItem: (line: string) => boolean): boolean {
 	const breaks = lines.length - 1;
 	if (breaks < 1) return false;
 	let midSentence = 0;
 	for (let i = 0; i < breaks; i++) {
 		const next = lines[i + 1];
-		if (LIST_ITEM.test(next)) continue;
+		if (isListItem(next)) continue;
 		if (!SENTENCE_END.test(lines[i]) || !STARTS_SENTENCE.test(next)) midSentence++;
 	}
 	// One line cut mid-sentence is enough with two lines; otherwise half of the breaks.
@@ -155,23 +158,40 @@ export function tidyBlock(block: string, isWord?: IsWord): string[] {
 		.map((l) => l.replace(/[ \t]+/g, ' ').trim())
 		.filter(Boolean);
 	if (lines.length <= 1) return lines;
+	const upper = (i: number) => i >= 0 && i < lines.length && UPPER_ITEM.test(lines[i]);
+	const listed = new Set(
+		lines.filter((l, i) => LIST_ITEM.test(l) || (upper(i) && (upper(i - 1) || upper(i + 1))))
+	);
+	const isListItem = (line: string) => listed.has(line);
 
 	const paragraphs: string[] = [];
-	if (isHardWrapped(lines)) {
-		// A line much shorter than the others, ending a sentence, closes a paragraph.
-		const width = Math.max(...lines.map((l) => l.length));
+	if (isHardWrapped(lines, isListItem)) {
+		// A line much shorter than the others, ending a sentence, closes a paragraph. "The others":
+		// the longest line, except in a PDF or LaTeX copy (median line of a page width, ≤ 130
+		// characters), which may already have joined two or three lines at a hyphenated word;
+		// there, the joined lines (over 1.5 × the median) neither set the width nor close a
+		// paragraph. Text typed one paragraph per line keeps the longest line as its measure.
+		const lengths = lines
+			.slice(0, -1)
+			.map((l) => l.length)
+			.sort((a, b) => a - b);
+		const median = lengths[Math.floor(lengths.length / 2)];
+		const pageWidth = median <= 130;
+		const plain = lines.filter((l) => !pageWidth || l.length <= 1.5 * median);
+		const width = Math.max(...plain.map((l) => l.length));
+		const closes = (l: string) => l.length < width * 0.8 && (!pageWidth || l.length <= 1.5 * median);
 		let current = lines[0];
 		let prev = lines[0];
-		let inList = LIST_ITEM.test(prev);
+		let inList = isListItem(prev);
 		for (const line of lines.slice(1)) {
-			if (LIST_ITEM.test(line)) {
+			if (isListItem(line)) {
 				// list items stay one per line, in the same paragraph
 				current += `\n${line}`;
 				inList = true;
 			} else if (
 				SENTENCE_END.test(prev) &&
 				STARTS_SENTENCE.test(line) &&
-				(inList || prev.length < width * 0.8)
+				(inList || closes(prev))
 			) {
 				paragraphs.push(current);
 				current = line;
@@ -185,7 +205,7 @@ export function tidyBlock(block: string, isWord?: IsWord): string[] {
 
 	// Each line is meant as its own paragraph; list items stay with the line before them.
 	for (const line of lines) {
-		if (LIST_ITEM.test(line) && paragraphs.length) paragraphs[paragraphs.length - 1] += `\n${line}`;
+		if (isListItem(line) && paragraphs.length) paragraphs[paragraphs.length - 1] += `\n${line}`;
 		else paragraphs.push(line);
 	}
 	return paragraphs;

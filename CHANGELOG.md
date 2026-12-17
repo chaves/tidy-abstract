@@ -3,6 +3,19 @@
 This project follows [semantic versioning](https://semver.org). Until 1.0, a minor version may
 change what the cleaner outputs for some inputs; a patch version only fixes bugs.
 
+## 0.2.1 — 2026-12-17
+
+Checked on 898 SIDE abstracts: the output changes for 8 of them.
+
+- A PDF copy that already joined some lines (at a hyphenated word) no longer gets a paragraph
+  break after an ordinary line ending a sentence: when the median line has a page width
+  (≤ 130 characters), lines over 1.5 × the median neither set the reference width nor close a
+  paragraph. Text typed one paragraph per line is measured as before.
+- Upper-case numbering (`I. Introduction`, `A. Scope`) is read as a list when two such lines
+  or more follow each other, as in a table of contents: the items stay one per line, and the
+  text around them is no longer taken for a hard-wrapped PDF copy. `A. Smith shows…` alone at
+  the start of a line is still ordinary text.
+
 ## 0.2.0 — 2026-12-14
 
 Checked on 1,467 more abstracts (SIDE conferences); the output changes for some texts.
